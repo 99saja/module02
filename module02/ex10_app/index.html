@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🚚 Move Manager</title>
+  <style>
+    /* Color palette and design tokens */
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-subtle: #eff6ff;
+      --success: #16a34a;
+      --success-subtle: #dcfce7;
+      --danger: #dc2626;
+      --danger-subtle: #fee2e2;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --tile-bg: #f1f5f9;
+      --shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.05), 0 2px 4px -2px rgba(15, 23, 42, 0.05);
+      --radius: 14px;
+      --transition: 0.2s ease;
+    }
+
+    /* Automatic Dark Mode */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --primary: #3b82f6;
+        --primary-hover: #60a5fa;
+        --primary-subtle: rgba(59, 130, 246, 0.15);
+        --success: #22c55e;
+        --success-subtle: rgba(34, 197, 94, 0.15);
+        --danger: #f87171;
+        --danger-subtle: rgba(248, 113, 113, 0.15);
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --text: #f8fafc;
+        --text-muted: #94a3b8;
+        --border: #334155;
+        --tile-bg: #0f172a;
+        --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.25);
+      }
+    }
+
+    /* Reset & Base Typography */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px 16px 48px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Accessible keyboard focus indicator */
+    :focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      padding: 8px 0;
+    }
+
+    header h1 {
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* Dashboard Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    /* Countdown Section */
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .time-tile {
+      background: var(--tile-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 6px;
+      text-align: center;
+    }
+
+    .time-value {
+      display: block;
+      font-size: clamp(1.5rem, 5vw, 2.15rem);
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .time-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .arrived-banner {
+      display: none;
+      text-align: center;
+      padding: 20px;
+      background: var(--success-subtle);
+      color: var(--success);
+      border-radius: 10px;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    /* Progress Section */
+    .progress-badge {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-badge.complete {
+      color: var(--success);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: var(--tile-bg);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease;
+    }
+
+    .progress-fill.complete {
+      background: var(--success);
+    }
+
+    .progress-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      min-height: 24px;
+    }
+
+    .all-done-tag {
+      display: none;
+      background: var(--success-subtle);
+      color: var(--success);
+      font-weight: 600;
+      font-size: 0.8rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .all-done-tag.visible {
+      display: inline-block;
+    }
+
+    /* Task Input Form */
+    .task-form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .task-input {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      padding: 10px 14px;
+      font-size: 1rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--tile-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      transition: border-color var(--transition), background-color var(--transition);
+    }
+
+    .task-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .task-input:hover,
+    .task-input:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .btn-add {
+      min-height: 44px;
+      min-width: 84px;
+      padding: 0 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      font-family: inherit;
+      color: #ffffff;
+      background: var(--primary);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background-color var(--transition), transform 0.1s ease;
+      flex-shrink: 0;
+    }
+
+    .btn-add:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-add:active {
+      transform: scale(0.98);
+    }
+
+    /* Task List */
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 6px 4px 4px;
+      background: var(--tile-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      transition: background-color var(--transition), border-color var(--transition);
+    }
+
+    .task-item:hover {
+      border-color: var(--primary);
+    }
+
+    /* Large 44px+ touch target for checking tasks */
+    .task-label {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 44px;
+      padding: 6px 8px;
+      cursor: pointer;
+      min-width: 0;
+      user-select: none;
+    }
+
+    .task-checkbox {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--success);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .task-text {
+      font-size: 0.975rem;
+      word-break: break-word;
+      transition: color var(--transition);
+    }
+
+    .task-item.completed .task-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    /* 44x44px Delete Button */
+    .btn-delete {
+      width: 44px;
+      height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      border-radius: 8px;
+      color: var(--text-muted);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color var(--transition), color var(--transition);
+    }
+
+    .btn-delete:hover {
+      background: var(--danger-subtle);
+      color: var(--danger);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-muted);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+
+    .empty-state-icon {
+      font-size: 2rem;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .empty-state p {
+      font-size: 0.95rem;
+    }
+
+    /* Small screen adjustments (360px - 400px) */
+    @media (max-width: 400px) {
+      body {
+        padding: 14px 12px 36px;
+      }
+
+      .card {
+        padding: 16px 14px;
+      }
+
+      .countdown-grid {
+        gap: 6px;
+      }
+
+      .time-tile {
+        padding: 10px 4px;
+      }
+
+      .time-label {
+        font-size: 0.68rem;
+      }
+
+      .task-form {
+        gap: 8px;
+      }
+
+      .btn-add {
+        padding: 0 14px;
+        min-width: 72px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <!-- App Header -->
+    <header>
+      <h1>🚚 Move Manager</h1>
+      <p>Target Move: Monday, 18 January 2027 at 08:00</p>
+    </header>
+
+    <!-- Countdown Card -->
+    <section class="card" aria-labelledby="countdown-heading">
+      <div class="card-header">
+        <h2 class="card-title" id="countdown-heading">Countdown to Moving Day</h2>
+      </div>
+      <div class="countdown-grid" id="countdown-grid">
+        <div class="time-tile">
+          <span class="time-value" id="days">0</span>
+          <span class="time-label">Days</span>
+        </div>
+        <div class="time-tile">
+          <span class="time-value" id="hours">00</span>
+          <span class="time-label">Hours</span>
+        </div>
+        <div class="time-tile">
+          <span class="time-value" id="minutes">00</span>
+          <span class="time-label">Minutes</span>
+        </div>
+        <div class="time-tile">
+          <span class="time-value" id="seconds">00</span>
+          <span class="time-label">Seconds</span>
+        </div>
+      </div>
+      <div class="arrived-banner" id="arrived-banner" role="status">
+        Moving day has arrived!
+      </div>
+    </section>
+
+    <!-- Progress Card -->
+    <section class="card" aria-labelledby="progress-heading">
+      <div class="card-header">
+        <h2 class="card-title" id="progress-heading">Move Readiness</h2>
+        <span class="progress-badge" id="progress-percent">0%</span>
+      </div>
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div class="progress-footer">
+        <span id="progress-text">0 of 0 tasks completed</span>
+        <span class="all-done-tag" id="all-done-tag" role="status">All done! 🎉</span>
+      </div>
+    </section>
+
+    <!-- Tasks Card -->
+    <section class="card" aria-labelledby="tasks-heading">
+      <div class="card-header">
+        <h2 class="card-title" id="tasks-heading">Moving Checklist</h2>
+      </div>
+
+      <form class="task-form" id="task-form">
+        <input
+          type="text"
+          id="task-input"
+          class="task-input"
+          placeholder="Add a house or office moving task..."
+          aria-label="New moving task"
+          autocomplete="off"
+        >
+        <button type="submit" class="btn-add">Add</button>
+      </form>
+
+      <ul class="task-list" id="task-list"></ul>
+
+      <div class="empty-state" id="empty-state">
+        <span class="empty-state-icon" aria-hidden="true">📦</span>
+        <p>No tasks yet. Add your first packing, utility, or office move task above!</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Target moving date and time (Year, Month [0-indexed: 0 = Jan], Day, Hour, Minute, Second)
+    const MOVING_DATE = new Date(2027, 0, 18, 8, 0, 0);
+    const STORAGE_KEY = "move_manager_tasks_v1";
+
+    // Application state
+    let tasks = [];
+
+    // DOM References
+    const countdownGridEl = document.getElementById("countdown-grid");
+    const arrivedBannerEl = document.getElementById("arrived-banner");
+    const daysEl = document.getElementById("days");
+    const hoursEl = document.getElementById("hours");
+    const minutesEl = document.getElementById("minutes");
+    const secondsEl = document.getElementById("seconds");
+
+    const progressPercentEl = document.getElementById("progress-percent");
+    const progressBarEl = document.getElementById("progress-bar");
+    const progressFillEl = document.getElementById("progress-fill");
+    const progressTextEl = document.getElementById("progress-text");
+    const allDoneTagEl = document.getElementById("all-done-tag");
+
+    const taskFormEl = document.getElementById("task-form");
+    const taskInputEl = document.getElementById("task-input");
+    const taskListEl = document.getElementById("task-list");
+    const emptyStateEl = document.getElementById("empty-state");
+
+    // --- Countdown Logic ---
+    function updateCountdown() {
+      const now = new Date();
+      const diff = MOVING_DATE.getTime() - now.getTime();
+
+      if (diff <= 0) {
+        countdownGridEl.style.display = "none";
+        arrivedBannerEl.style.display = "block";
+        return;
+      }
+
+      countdownGridEl.style.display = "grid";
+      arrivedBannerEl.style.display = "none";
+
+      const totalSeconds = Math.floor(diff / 1000);
+      const days = Math.floor(totalSeconds / 86400);
+      const hours = Math.floor((totalSeconds % 86400) / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+
+      daysEl.textContent = String(days);
+      hoursEl.textContent = String(hours).padStart(2, "0");
+      minutesEl.textContent = String(minutes).padStart(2, "0");
+      secondsEl.textContent = String(seconds).padStart(2, "0");
+    }
+
+    // --- LocalStorage Helpers ---
+    function loadTasks() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            tasks = parsed.filter(
+              (item) => item && typeof item.text === "string" && typeof item.completed === "boolean"
+            );
+          }
+        }
+      } catch (err) {
+        console.warn("Unable to load tasks from localStorage:", err);
+      }
+    }
+
+    function saveTasks() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      } catch (err) {
+        console.warn("Unable to save tasks to localStorage:", err);
+      }
+    }
+
+    // --- Progress & Task Rendering ---
+    function updateProgress() {
+      const total = tasks.length;
+      const completed = tasks.filter((t) => t.completed).length;
+      const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
+      const isAllDone = total > 0 && completed === total;
+
+      progressPercentEl.textContent = percentage + "%";
+      progressPercentEl.classList.toggle("complete", isAllDone);
+
+      progressFillEl.style.width = percentage + "%";
+      progressFillEl.classList.toggle("complete", isAllDone);
+      progressBarEl.setAttribute("aria-valuenow", String(percentage));
+
+      progressTextEl.textContent = `${completed} of ${total} tasks completed`;
+      allDoneTagEl.classList.toggle("visible", isAllDone);
+    }
+
+    function renderTasks() {
+      taskListEl.innerHTML = "";
+
+      if (tasks.length === 0) {
+        emptyStateEl.style.display = "block";
+      } else {
+        emptyStateEl.style.display = "none";
+
+        tasks.forEach((task) => {
+          const li = document.createElement("li");
+          li.className = "task-item" + (task.completed ? " completed" : "");
+
+          const label = document.createElement("label");
+          label.className = "task-label";
+
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.className = "task-checkbox";
+          checkbox.checked = task.completed;
+          checkbox.addEventListener("change", () => toggleTask(task.id));
+
+          const span = document.createElement("span");
+          span.className = "task-text";
+          span.textContent = task.text; // Safe plain-text insertion
+
+          label.appendChild(checkbox);
+          label.appendChild(span);
+
+          const deleteBtn = document.createElement("button");
+          deleteBtn.type = "button";
+          deleteBtn.className = "btn-delete";
+          deleteBtn.setAttribute("aria-label", `Delete task: ${task.text}`);
+          deleteBtn.innerHTML = `
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              <line x1="10" y1="11" x2="10" y2="17"></line>
+              <line x1="14" y1="11" x2="14" y2="17"></line>
+            </svg>
+          `;
+          deleteBtn.addEventListener("click", () => deleteTask(task.id));
+
+          li.appendChild(label);
+          li.appendChild(deleteBtn);
+          taskListEl.appendChild(li);
+        });
+      }
+
+      updateProgress();
+    }
+
+    // --- Task Actions ---
+    function addTask(rawText) {
+      const trimmed = rawText.trim();
+      if (!trimmed) return;
+
+      tasks.push({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        text: trimmed,
+        completed: false
+      });
+
+      saveTasks();
+      renderTasks();
+    }
+
+    function toggleTask(id) {
+      const target = tasks.find((t) => t.id === id);
+      if (target) {
+        target.completed = !target.completed;
+        saveTasks();
+        renderTasks();
+      }
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter((t) => t.id !== id);
+      saveTasks();
+      renderTasks();
+    }
+
+    // --- Event Listeners & Initialization ---
+    taskFormEl.addEventListener("submit", (event) => {
+      event.preventDefault();
+      addTask(taskInputEl.value);
+      taskInputEl.value = "";
+      taskInputEl.focus();
+    });
+
+    loadTasks();
+    renderTasks();
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+  </script>
+</body>
+</html>
