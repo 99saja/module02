@@ -8,4 +8,4 @@ HOW TO USE IT
 - Close the browser tab, reopen index.html to confirm your tasks persisted, and narrow the window (or use browser DevTools mobile view at 360 px width) to check the phone layout and dark mode.
 
 WHAT I HAD TO ASK THE AI TO FIX
-- The counter's date was incorrect, or its month was different (February instead of January).
+- The counter's date was incorrect.
